@@ -4,12 +4,11 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useAuth } from '@/hooks/use-auth'
+import type { useAuth } from '@/hooks/use-auth'
 import { AlertCircle, Lock, Mail, User } from 'lucide-react'
 import Image from 'next/image'
 
-export function AuthForm() {
-  const { login } = useAuth()
+export function AuthForm({ onLogin }: { onLogin: ReturnType<typeof useAuth>['login'] }) {
   const [isLogin, setIsLogin] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -26,8 +25,7 @@ export function AuthForm() {
     }
 
     try {
-      login(email, password, role)
-      window.location.reload()
+      onLogin(email, password, role)
     } catch (err) {
       setError('Error al iniciar sesión')
     }
@@ -39,7 +37,7 @@ export function AuthForm() {
         <CardHeader className="space-y-2">
           <div className="flex justify-center mb-6">
             <Image
-              src="utec-logo-full.jpg"
+              src="/utec-logo-full.jpg"
               alt="UTEC Logo"
               width={240}
               height={80}
@@ -55,7 +53,7 @@ export function AuthForm() {
           </div>
           <CardTitle className="text-center">Sistema de Reportes de Incidentes</CardTitle>
           <CardDescription className="text-center">
-            {isLogin ? 'Inicia sesión en tu cuenta' : 'Crea una nueva cuenta'}
+            Selecciona un perfil de prueba para explorar la demo.
           </CardDescription>
         </CardHeader>
 

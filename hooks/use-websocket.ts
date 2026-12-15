@@ -1,3 +1,4 @@
+import { demoIncidentKey, readDemoIncidents, writeDemoIncident } from '@/lib/demo-incidents.mjs'
 import { useEffect, useRef, useState, useCallback } from 'react'
 
 export interface Incident {
@@ -12,15 +13,23 @@ export interface Incident {
 }
 
 export function useWebSocket(wsUrl: string) {
+  const demoMode = !wsUrl
   const ws = useRef<WebSocket | null>(null)
   const [connected, setConnected] = useState(false)
   const [incidents, setIncidents] = useState<Incident[]>([])
 
   useEffect(() => {
-    if (!wsUrl || !wsUrl.startsWith('wss://')) {
-      console.log('[v0] WebSocket URL not configured, running in demo mode')
-      return
+    if (demoMode) {
+      const refresh = () => setIncidents(readDemoIncidents(localStorage))
+      refresh()
+      window.addEventListener(demoIncidentKey, refresh)
+      window.addEventListener('storage', refresh)
+      return () => {
+        window.removeEventListener(demoIncidentKey, refresh)
+        window.removeEventListener('storage', refresh)
+      }
     }
+    if (!wsUrl.startsWith('wss://')) return
 
     try {
       ws.current = new WebSocket(wsUrl)
@@ -81,21 +90,30 @@ export function useWebSocket(wsUrl: string) {
         ws.current.close()
       }
     }
-  }, [wsUrl])
+  }, [wsUrl, demoMode])
+
+  const saveDemoIncident = useCallback((incident: Incident) => {
+    if (!demoMode) return false
+    try {
+      writeDemoIncident(localStorage, incident)
+      window.dispatchEvent(new Event(demoIncidentKey))
+      return true
+    } catch {
+      return false
+    }
+  }, [demoMode])
 
   const sendIncident = useCallback((incident: Omit<Incident, 'incidentId'>) => {
-    if (ws.current && connected) {
-      ws.current.send(
-        JSON.stringify({
-          action: 'notify',
-          incident: {
-            ...incident,
-            incidentId: Math.random().toString(36).substr(2, 9),
-          },
-        })
-      )
+    const item = { ...incident, incidentId: crypto.randomUUID() }
+    if (demoMode) return saveDemoIncident(item) ? 'local' : null
+    if (ws.current?.readyState !== WebSocket.OPEN) return null
+    try {
+      ws.current.send(JSON.stringify({ action: 'notify', incident: item }))
+      return 'sent'
+    } catch {
+      return null
     }
-  }, [connected])
+  }, [demoMode, saveDemoIncident])
 
-  return { connected, incidents, sendIncident }
+  return { connected, incidents, sendIncident, demoMode, saveDemoIncident }
 }

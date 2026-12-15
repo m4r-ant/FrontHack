@@ -9,41 +9,42 @@ import { AlertCircle, MapPin, FileText, AlertTriangle } from 'lucide-react'
 
 interface ReportFormProps {
   wsUrl: string
+  reporter: string
 }
 
-export function ReportForm({ wsUrl }: ReportFormProps) {
-  const { sendIncident, connected } = useWebSocket(wsUrl)
+export function ReportForm({ wsUrl, reporter }: ReportFormProps) {
+  const { sendIncident, connected, demoMode } = useWebSocket(wsUrl)
   const [type, setType] = useState('infraestructura')
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
   const [urgency, setUrgency] = useState('medium')
-  const [submitted, setSubmitted] = useState(false)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!location || !description) {
-      alert('Por favor completa todos los campos')
+    if (!location.trim() || !description.trim()) {
+      setNotice({ ok: false, text: 'Completa la ubicación y la descripción.' })
       return
     }
 
-    sendIncident({
+    const result = sendIncident({
       type,
-      location,
-      description,
+      location: location.trim(),
+      description: description.trim(),
       urgency: urgency as 'low' | 'medium' | 'high',
       status: 'pendiente',
       timestamp: new Date().toISOString(),
+      ...(demoMode ? { createdBy: reporter.trim().toLowerCase() } : {}),
     })
+    if (!result) {
+      setNotice({ ok: false, text: demoMode ? 'El navegador no pudo guardar el reporte.' : 'El canal está desconectado. Intenta nuevamente.' })
+      return
+    }
+    setNotice({ ok: true, text: result === 'local' ? 'Reporte de prueba guardado en este navegador.' : 'Reporte enviado al canal de incidentes.' })
+    setLocation('')
+    setDescription('')
 
-    setSubmitted(true)
-    setTimeout(() => {
-      setType('infraestructura')
-      setLocation('')
-      setDescription('')
-      setUrgency('medium')
-      setSubmitted(false)
-    }, 2000)
   }
 
   return (
@@ -59,25 +60,9 @@ export function ReportForm({ wsUrl }: ReportFormProps) {
       </CardHeader>
 
       <CardContent>
-        {submitted && (
-          <div className="p-4 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg mb-6 flex items-start gap-3">
-            <div className="text-green-600 dark:text-green-400 flex-shrink-0">✓</div>
-            <div>
-              <p className="font-medium text-green-900 dark:text-green-100">Reporte enviado exitosamente</p>
-              <p className="text-sm text-green-800 dark:text-green-200">Tu incidente ha sido registrado y está siendo procesado</p>
-            </div>
-          </div>
-        )}
-
-        {!connected && (
-          <div className="p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg mb-6 flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-            <div>
-              <p className="font-medium text-amber-900 dark:text-amber-100">Conexión en tiempo real offline</p>
-              <p className="text-sm text-amber-800 dark:text-amber-200">Los reportes se enviarán cuando se restaure la conexión</p>
-            </div>
-          </div>
-        )}
+        {notice && <p className="mb-4" role={notice.ok ? 'status' : 'alert'}>{notice.text}</p>}
+        {demoMode ? <p className="mb-4 text-sm text-muted-foreground">Demo local. Usa datos ficticios.</p> :
+          !connected && <p className="mb-4 flex items-center gap-2 text-sm" role="status"><AlertTriangle size={16} /> Canal de incidentes desconectado.</p>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

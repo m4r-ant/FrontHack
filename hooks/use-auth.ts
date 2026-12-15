@@ -11,11 +11,14 @@ export function useAuth() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const stored = localStorage.getItem('alerta_user')
-    if (stored) {
-      setUser(JSON.parse(stored))
+    try {
+      const stored = localStorage.getItem('alerta_user')
+      if (stored) setUser(JSON.parse(stored))
+    } catch {
+      setUser(null)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }, [])
 
   const login = (email: string, password: string, role: string) => {
