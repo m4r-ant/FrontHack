@@ -8,23 +8,23 @@ import { Clock, MapPin, AlertCircle } from 'lucide-react'
 
 interface IncidentsListProps {
   wsUrl: string
-  userRole: string
+  reporter: string
 }
 
-export function IncidentsList({ wsUrl, userRole }: IncidentsListProps) {
-  const { incidents } = useWebSocket(wsUrl)
+export function IncidentsList({ wsUrl, reporter }: IncidentsListProps) {
+  const { incidents, demoMode } = useWebSocket(wsUrl)
   const [filteredIncidents, setFilteredIncidents] = useState<Incident[]>([])
   const [statusFilter, setStatusFilter] = useState('todos')
 
   useEffect(() => {
-    let filtered = incidents
+    let filtered = demoMode ? incidents.filter((incident) => incident.createdBy === reporter.trim().toLowerCase()) : incidents
 
     if (statusFilter !== 'todos') {
       filtered = filtered.filter((i) => i.status === statusFilter)
     }
 
     setFilteredIncidents(filtered)
-  }, [incidents, statusFilter])
+  }, [incidents, statusFilter, demoMode, reporter])
 
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {

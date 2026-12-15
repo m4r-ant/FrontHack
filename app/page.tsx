@@ -1,15 +1,16 @@
 'use client'
 
-import { useState } from 'react'
 import { AuthForm } from '@/components/auth-form'
 import { Dashboard } from '@/components/dashboard'
 import { useAuth } from '@/hooks/use-auth'
 
 export default function Home() {
-  const { user, logout } = useAuth()
+  const { user, loading, login, logout } = useAuth()
+
+  if (loading) return null
 
   if (!user) {
-    return <AuthForm />
+    return <AuthForm onLogin={login} />
   }
 
   return <Dashboard user={user} onLogout={logout} />

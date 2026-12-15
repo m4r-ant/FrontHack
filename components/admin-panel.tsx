@@ -11,7 +11,12 @@ interface AdminPanelProps {
 }
 
 export function AdminPanel({ wsUrl }: AdminPanelProps) {
-  const { incidents } = useWebSocket(wsUrl)
+  const { incidents, demoMode, saveDemoIncident } = useWebSocket(wsUrl)
+  const [updateError, setUpdateError] = useState(false)
+
+  function updateStatus(incident: Incident, status: Incident['status']) {
+    setUpdateError(!saveDemoIncident({ ...incident, status }))
+  }
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
@@ -32,6 +37,7 @@ export function AdminPanel({ wsUrl }: AdminPanelProps) {
 
   return (
     <div className="space-y-6">
+      {updateError && <p role="alert">El navegador no pudo actualizar el estado.</p>}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
         {[
           { label: 'Total Reportes', value: stats.total, icon: BarChart },
@@ -80,9 +86,7 @@ export function AdminPanel({ wsUrl }: AdminPanelProps) {
                       <p className="font-medium truncate">{incident.type}</p>
                       <p className="text-sm text-muted-foreground mt-1 truncate">{incident.location}</p>
                     </div>
-                    <Button variant="outline" size="sm" className="w-full md:w-auto">
-                      Atender
-                    </Button>
+                    {demoMode && incident.status === 'pendiente' && <Button variant="outline" size="sm" onClick={() => updateStatus(incident, 'en atención')}>Atender</Button>}
                   </div>
                 </div>
               ))}
@@ -138,6 +142,7 @@ export function AdminPanel({ wsUrl }: AdminPanelProps) {
                       >
                         {incident.status.toUpperCase()}
                       </span>
+                      {demoMode && incident.status !== 'resuelto' && <Button variant="outline" size="sm" onClick={() => updateStatus(incident, incident.status === 'pendiente' ? 'en atención' : 'resuelto')}>{incident.status === 'pendiente' ? 'Atender' : 'Resolver'}</Button>}
                     </div>
                   </div>
                 </div>

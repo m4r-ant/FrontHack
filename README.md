@@ -2,6 +2,16 @@
 
 **AlertaUTEC** es una plataforma web para reportar y gestionar incidentes en el campus de la Universidad de Ingeniería y Tecnología (UTEC). Permite a estudiantes, personal administrativo y autoridades comunicarse en tiempo real sobre emergencias y situaciones de seguridad.
 
+## Demo local para el portafolio
+
+Con Node.js 22, ejecuta `npm ci`, luego `npm run dev` y abre http://localhost:3000. Deja sin configurar `NEXT_PUBLIC_WEBSOCKET_URL` para probar con almacenamiento en tu navegador.
+
+1. Entra como estudiante y crea un reporte ficticio. Comprueba que aparezca en **Mis Reportes** al recargar.
+2. Cierra sesión y abre la vista de administrador desde el mismo navegador. Pulsa **Atender** y luego **Resolver**.
+3. Vuelve a entrar como estudiante con el mismo correo de prueba y consulta el estado actualizado.
+
+Los perfiles de la demo simulan roles en el navegador y los reportes ficticios quedan en ese navegador. Ejecuta `npm test` para comprobar el guardado y el cambio de estado.
+
 ## Características
 
 ### Para Estudiantes

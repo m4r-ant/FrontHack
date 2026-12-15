@@ -16,7 +16,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, onLogout }: DashboardProps) {
-  const [wsUrl, setWsUrl] = useState('')
+  const wsUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL?.trim() ?? ''
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
@@ -30,10 +30,6 @@ export function Dashboard({ user, onLogout }: DashboardProps) {
     
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  useEffect(() => {
-    setWsUrl(process.env.NEXT_PUBLIC_WEBSOCKET_URL || 'wss://echo.websocket.org')
   }, [])
 
   const isAdmin = user.role === 'admin' || user.role === 'authority'
@@ -143,11 +139,11 @@ export function Dashboard({ user, onLogout }: DashboardProps) {
                 </TabsList>
 
                 <TabsContent value="reportar" className="space-y-6">
-                  <ReportForm wsUrl={wsUrl} />
+                  <ReportForm wsUrl={wsUrl} reporter={user.email} />
                 </TabsContent>
 
                 <TabsContent value="mis-reportes">
-                  <IncidentsList wsUrl={wsUrl} userRole={user.role} />
+                  <IncidentsList wsUrl={wsUrl} reporter={user.email} />
                 </TabsContent>
               </Tabs>
             )}
